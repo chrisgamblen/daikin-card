@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.1
+
+- On Auto, all five fan bars are now tinted, with the real speed lit on top. The fan no longer looks off when the unit rests at the target temperature.
+
 ## v0.5.0
 
 - On Auto, the fan bars show how fast the fan is really running, if the unit reports it. If it doesn't, all five are lit softly, so the fan no longer looks off.

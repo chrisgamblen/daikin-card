@@ -2,7 +2,7 @@
  * Daikin Card: a Home Assistant card for one air conditioner.
  * One slim row while it's off (energy today, history, power); it opens out when the unit runs.
  */
-const AC_VERSION = "0.5.0";
+const AC_VERSION = "0.5.1";
 const AC_GRACE = 20000; // a door open for less than this isn't mentioned
 const acIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const AC_IC = {
@@ -63,7 +63,7 @@ svg{display:block}.i,.btn svg{width:15px;height:15px;flex:none}
 .dot{top:33px;width:44px;height:44px;margin-left:-22px;border:0;background:none;display:grid;place-items:center;touch-action:pan-y;cursor:grab;border-radius:50%}
 .dot i{width:12px;height:12px;border-radius:50%;background:var(--air);box-shadow:0 0 0 4px color-mix(in srgb,var(--air) 22%,transparent)}
 .tk{top:72px;transform:translateX(-50%);font-size:11px;color:var(--m)}
-.lv{display:flex;align-items:flex-end;gap:2px;margin-left:3px}.lv i{width:6px;border-radius:2px;background:var(--track)}.lv i{transition:background .4s}.lv i.on{background:var(--p)}.lv.soft i{background:color-mix(in srgb,var(--p) 40%,var(--track))}
+.lv{display:flex;align-items:flex-end;gap:2px;margin-left:3px}.lv i{width:6px;border-radius:2px;background:var(--track)}.lv i{transition:background .4s}.lv i.on{background:var(--p)}.lv.soft i:not(.on){background:color-mix(in srgb,var(--p) 32%,var(--track))}
 .ch{width:100%;margin-top:12px}.ch text{font-size:11px;fill:var(--m)}.ch .v{fill:var(--primary-text-color)}
 .plot{position:relative;touch-action:pan-y}.plot .hr,.plot .dy{transition:opacity .15s}.plot.hov .hr:not(.at),.plot.hov .dy:not(.at){opacity:.3}.plot.hov .dy.at{opacity:1}
 .tip{position:absolute;top:14px;padding:6px 10px;border-radius:10px;border:1px solid var(--l);background:var(--ha-card-background,var(--card-background-color,#1c1c1c));box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:var(--s);line-height:18px;color:var(--m);white-space:nowrap;pointer-events:none}.tip b{display:block;font-size:14px;font-weight:500;color:var(--primary-text-color)}
@@ -290,10 +290,10 @@ class DaikinCard extends HTMLElement {
     if (this._fan) {
       const f = this._val("fan", a.fan_mode), l = AC_LADDER.filter((x) => fans.includes(x)), n = l.includes(f) ? Math.round((l.indexOf(f) + 1) / l.length * 5) : f === "auto" ? 0 : 1;
       acText(this._fan.children[1], this._fanName(f, fans)); this._fan.setAttribute("aria-label", `Fan: ${this._fanName(f, fans)}. Tap for the next speed`);
-      // on auto, the bars show the speed it's really running at; if that isn't known, all five are lit softly
+      // on auto, all five bars are tinted, and the speed it's really running at is lit on top
       const top = acNum(this._cfg.max_fan) ?? (/^hz$/i.test(this._s("fan")?.attributes.unit_of_measurement || "") ? 24 : null), hz = f === "auto" && top ? this._n("fan") : null;
       const lit = hz == null ? n : hz <= 0 ? 0 : Math.max(1, Math.min(5, Math.round(hz / top * 5)));
-      this._fan.lastChild.classList.toggle("soft", f === "auto" && hz == null);
+      this._fan.lastChild.classList.toggle("soft", f === "auto");
       [...this._fan.lastChild.children].forEach((x, i) => x.classList.toggle("on", i < lit));
     }
     [0, 1].forEach((n) => this._list(this._sw.children[n], key, items.filter((i) => i.r === n)));

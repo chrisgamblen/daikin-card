@@ -54,7 +54,7 @@ window.add=(cfg,cls)=>{const d=document.createElement('div');d.className=cls||''
     await E((c) => add({ ...c, max_temp: 26 }), full); await W(100); ok("max_temp sets it", (await tk()).endsWith("26°"), await tk()); await E((c) => add(c), full); await W(100); }
   // fan bars on auto
   { const bars = () => E(() => $(".lv").querySelectorAll(".on").length + ($(".lv").classList.contains("soft") ? " soft" : "")), hz = (v, m = "auto") => E(([v, m]) => { S["sensor.x_fanfreq"] = { state: v, attributes: { unit_of_measurement: "Hz" } }; S["climate.x"] = { state: "heat", attributes: { ...S["climate.x"].attributes, fan_mode: m } }; push(); }, [v, m]);
-    for (const [v, n] of [["0.0", "0"], ["5.8", "1"], ["11.2", "2"], ["15.5", "3"], ["19.8", "4"], ["24.0", "5"], ["unavailable", "0 soft"]]) { await hz(v); ok(`auto at ${v}`, (await bars()) === n, await bars()); await W(450); await p.locator("daikin-card").screenshot({ path: `/tmp/ac-fan-${v}.png` }); }
+    for (const [v, n] of [["0.0", "0 soft"], ["5.8", "1 soft"], ["11.2", "2 soft"], ["15.5", "3 soft"], ["19.8", "4 soft"], ["24.0", "5 soft"], ["unavailable", "0 soft"]]) { await hz(v); ok(`auto at ${v}`, (await bars()) === n, await bars()); await W(450); await p.locator("daikin-card").screenshot({ path: `/tmp/ac-fan-${v}.png` }); }
     await hz("19.8", "low"); ok("a set speed shows itself", (await bars()) === "1", await bars()); }
   // history
   await E(() => { const a = S["climate.x"].attributes; S["climate.x"] = { state: "off", attributes: a }; push(); }); await W(300); ok("back to slim", (await H()) === slim, await H());

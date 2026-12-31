@@ -8,8 +8,8 @@ ${src.replace(/<\/script/g, "<\\/script")}
 window.calls=[];const ID='climate.x',day=new Date();day.setHours(0,0,0,0);
 window.S={[ID]:{state:'off',attributes:{hvac_modes:["heat_cool","off","cool","heat","dry","fan_only"],min_temp:16,max_temp:32,target_temp_step:.5,fan_modes:["auto","night","low","lowMedium","medium","mediumHigh","high"],preset_modes:["none","eco","boost","home"],swing_modes:["off","H","V","H+V","C","H+C"],current_temperature:25,temperature:22,fan_mode:"auto",preset_mode:"home",swing_mode:"H",supported_features:441}},
 'sensor.x_daily_energy':{state:'2.8',attributes:{device_class:'energy',unit_of_measurement:'kWh'}},'sensor.x_lifetime':{state:'99',attributes:{device_class:'energy'}},'sensor.x_power':{state:'240',attributes:{device_class:'power',unit_of_measurement:'W'}},
-'sensor.room':{state:'22.5',attributes:{}},'sensor.rate':{state:'14.1309',attributes:{unit_of_measurement:'p/kWh'}},'binary_sensor.door':{state:'off',attributes:{},last_changed:new Date().toISOString()},'timer.t':{state:'idle',attributes:{duration:'0:05:00'}}};
-const ents={};for(const k of [ID,'sensor.x_daily_energy','sensor.x_lifetime','sensor.x_power'])ents[k]={device_id:'d'};
+'sensor.x_fanfreq':{state:'15.5',attributes:{unit_of_measurement:'Hz'}},'sensor.room':{state:'22.5',attributes:{}},'sensor.rate':{state:'14.1309',attributes:{unit_of_measurement:'p/kWh'}},'binary_sensor.door':{state:'off',attributes:{},last_changed:new Date().toISOString()},'timer.t':{state:'idle',attributes:{duration:'0:05:00'}}};
+const ents={};for(const k of [ID,'sensor.x_daily_energy','sensor.x_lifetime','sensor.x_power','sensor.x_fanfreq'])ents[k]={device_id:'d'};
 window.fail=false;window.lag=60;
 window.push=()=>{const h={states:{...S},entities:ents,callService:async(d,s,x)=>{calls.push([d+'.'+s,x]);if(fail)throw Error('no');setTimeout(()=>{const a={...S[ID].attributes};let st=S[ID].state;
  if(s==='turn_on')st='heat';if(s==='set_hvac_mode')st=x.hvac_mode;if(s==='set_temperature')a.temperature=x.temperature;if(s==='set_fan_mode')a.fan_mode=x.fan_mode;if(s==='set_swing_mode')a.swing_mode=x.swing_mode;if(s==='set_preset_mode')a.preset_mode=x.preset_mode;
@@ -52,6 +52,10 @@ window.add=(cfg,cls)=>{const d=document.createElement('div');d.className=cls||''
   { const tk = () => E(() => [...C.shadowRoot.querySelectorAll(".tk")].map((n) => n.textContent).join(" ")), set = (t) => E((v) => { const a = { ...S["climate.x"].attributes, temperature: v }; S["climate.x"] = { state: "cool", attributes: a }; push(); }, t);
     ok("scale stops at 28", (await tk()) === "16° 19° 22° 25° 28°", await tk()); await set(30); ok("stretches for a higher target", (await tk()) === "16° 20° 24° 28° 32°", await tk()); await set(23.5); ok("and back", (await tk()).endsWith("28°"), await tk());
     await E((c) => add({ ...c, max_temp: 26 }), full); await W(100); ok("max_temp sets it", (await tk()).endsWith("26°"), await tk()); await E((c) => add(c), full); await W(100); }
+  // fan bars on auto
+  { const bars = () => E(() => $(".lv").querySelectorAll(".on").length + ($(".lv").classList.contains("soft") ? " soft" : "")), hz = (v, m = "auto") => E(([v, m]) => { S["sensor.x_fanfreq"] = { state: v, attributes: { unit_of_measurement: "Hz" } }; S["climate.x"] = { state: "heat", attributes: { ...S["climate.x"].attributes, fan_mode: m } }; push(); }, [v, m]);
+    for (const [v, n] of [["0.0", "0"], ["5.8", "1"], ["11.2", "3"], ["15.5", "4"], ["19.8", "5"], ["unavailable", "0 soft"]]) { await hz(v); ok(`auto at ${v}`, (await bars()) === n, await bars()); await W(450); await p.locator("daikin-card").screenshot({ path: `/tmp/ac-fan-${v}.png` }); }
+    await hz("19.8", "low"); ok("a set speed shows itself", (await bars()) === "1", await bars()); }
   // history
   await E(() => { const a = S["climate.x"].attributes; S["climate.x"] = { state: "off", attributes: a }; push(); }); await W(300); ok("back to slim", (await H()) === slim, await H());
   await B("History").click(); await W(400); ok("one run today", (await E(() => $(".body").querySelectorAll(".run").length)) === 1); ok("run in words", /^On \d\d:\d\d to \d\d:\d\d$/.test(await tx(".lg span:last-child")), await tx(".lg span:last-child")); await p.screenshot({ path: "/tmp/ac-day.png" });

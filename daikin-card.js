@@ -2,7 +2,7 @@
  * Daikin Card: a Home Assistant card for one air conditioner.
  * One slim row while it's off (energy today, history, power); it opens out when the unit runs.
  */
-const AC_VERSION = "0.3.0";
+const AC_VERSION = "0.4.0";
 const AC_GRACE = 20000; // a door open for less than this isn't mentioned
 const acIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const AC_IC = {
@@ -164,7 +164,12 @@ class DaikinCard extends HTMLElement {
   _val(k, real) { const p = this._pend[k]; if (!p) return real; if (p.v === real || Date.now() > p.t) { delete this._pend[k]; return real; } return p.v; }
   _drop(k) { delete this._pend[k]; this._render(); }
 
-  _range() { const a = this._s("ac").attributes; return [a.min_temp ?? 16, a.max_temp ?? 32, a.target_temp_step || 0.5]; }
+  // the scale stops at 28° (or max_temp), short of the unit's own limit, unless the target is already higher
+  _range() {
+    const a = this._s("ac").attributes, mn = a.min_temp ?? 16, lim = a.max_temp ?? 32, want = acNum(this._cfg.max_temp) ?? (lim > 45 ? lim : 28); // over 45: Fahrenheit
+    const mx = want > mn && want < lim && !(this._tgt > want) ? want : lim;
+    return [mn, mx, a.target_temp_step || 0.5];
+  }
   _slider() {
     const E = this._e; let g = null;
     const snap = (v) => { const [a, b, s] = this._range(); return Math.max(a, Math.min(b, Math.round(v / s) * s)); };

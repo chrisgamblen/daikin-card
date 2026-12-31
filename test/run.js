@@ -33,7 +33,7 @@ window.add=(cfg,cls)=>{const d=document.createElement('div');d.className=cls||''
   await p.screenshot({ path: "/tmp/ac-on.png" });
   let r = await E(() => { const x = $(".dot").getBoundingClientRect(), s = $(".scale").getBoundingClientRect(); return { x: x.x + 22, y: x.y + 22, w: s.width, l: s.x }; }), n = await E(() => calls.length);
   await p.mouse.click(r.l + r.w * 0.9, r.y); await p.mouse.click(r.x, r.y); await W(100); ok("a tap on the scale or dot changes nothing", (await E(() => calls.length)) === n);
-  await p.mouse.move(r.x, r.y); await p.mouse.down(); await p.mouse.move(r.x + r.w / 16 * 2, r.y, { steps: 6 }); ok("nothing sent mid-drag", (await E(() => calls.length)) === n); await p.mouse.up(); await W(120);
+  await p.mouse.move(r.x, r.y); await p.mouse.down(); await p.mouse.move(r.x + r.w / 12 * 2, r.y, { steps: 6 }); ok("nothing sent mid-drag", (await E(() => calls.length)) === n); await p.mouse.up(); await W(120);
   ok("drag sets 24", (await last())[1].temperature === 24, await last()); ok("one call per drag", (await E(() => calls.length)) === n + 1);
   await E(() => { $(".dot").focus(); }); await p.keyboard.press("ArrowLeft"); await W(120); ok("arrow key sets 23.5", (await last())[1].temperature === 23.5, await last());
   n = await E(() => calls.length); await E(() => { C._fan.click(); C._fan.click(); C._fan.click(); }); ok("fan shows choice at once", (await E(() => C._fan.children[1].textContent)) === "Fan 2"); await W(900); ok("three fan taps send one call", (await E(() => calls.length)) === n + 1 && (await last())[1].fan_mode === "lowMedium", await last());
@@ -48,6 +48,10 @@ window.add=(cfg,cls)=>{const d=document.createElement('div');d.className=cls||''
   await B("Keep on").click(); await W(200); ok("keep on cancels the timer", (await last())[0] === "timer.cancel"); ok("says staying on", (await tx(".dm")) === "Door open, staying on", await tx(".dm"));
   await door("off", 0); await W(300); ok("door shut hides it", !(await dOpen())); ok("no clock left running", await E(() => C._tick == null));
   await door("on", 300000); await timer(1); await W(1200); await E(() => { S["timer.t"] = { state: "idle", attributes: { duration: "0:05:00" } }; push(); }); ok("finished says turning off", (await tx(".dm")) === "Door open, turning off", await tx(".dm")); await door("off", 0);
+  // the scale's top
+  { const tk = () => E(() => [...C.shadowRoot.querySelectorAll(".tk")].map((n) => n.textContent).join(" ")), set = (t) => E((v) => { const a = { ...S["climate.x"].attributes, temperature: v }; S["climate.x"] = { state: "cool", attributes: a }; push(); }, t);
+    ok("scale stops at 28", (await tk()) === "16° 19° 22° 25° 28°", await tk()); await set(30); ok("stretches for a higher target", (await tk()) === "16° 20° 24° 28° 32°", await tk()); await set(23.5); ok("and back", (await tk()).endsWith("28°"), await tk());
+    await E((c) => add({ ...c, max_temp: 26 }), full); await W(100); ok("max_temp sets it", (await tk()).endsWith("26°"), await tk()); await E((c) => add(c), full); await W(100); }
   // history
   await E(() => { const a = S["climate.x"].attributes; S["climate.x"] = { state: "off", attributes: a }; push(); }); await W(300); ok("back to slim", (await H()) === slim, await H());
   await B("History").click(); await W(400); ok("one run today", (await E(() => $(".body").querySelectorAll(".run").length)) === 1); ok("run in words", /^On \d\d:\d\d to \d\d:\d\d$/.test(await tx(".lg span:last-child")), await tx(".lg span:last-child")); await p.screenshot({ path: "/tmp/ac-day.png" });

@@ -27,6 +27,7 @@ entity: climate.living_room_air_con
 | `energy` | Energy used today. Found by itself if it's on the same device and its id contains "daily" or "today". Otherwise make one with a daily [utility meter](https://www.home-assistant.io/integrations/utility_meter/). |
 | `power` | Live power, in W or kW. Found by itself if it's on the same device. |
 | `max_power` | The power, in W, that fills the "working" bar. Default: `2000`. |
+| `max_temp` | The top of the temperature scale. Default: `28`, or the unit's own limit if that's lower. If the target is already higher, the scale stretches to the unit's limit. |
 | `rate` | The price of electricity per kWh, in pence or pounds. Adds the cost per hour. |
 | `door` | A door or window sensor. The card warns when it's open while the unit runs. |
 | `timer` | The timer behind the door countdown, below. |

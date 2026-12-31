@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.0
+
+- The temperature scale now stops at 28° instead of the unit's own limit, so there's more room for the temperatures you use. Set `max_temp` to change it.
+
 ## v0.3.0
 
 - The airflow, Eco and Powerful buttons now have labels, in two rows. The fan button sits beside them, two rows tall, and no longer stretches on wide screens.

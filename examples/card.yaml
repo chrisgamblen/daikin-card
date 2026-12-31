@@ -1,0 +1,6 @@
+type: custom:daikin-card
+entity: climate.living_room_air_con
+room: sensor.living_room_temperature
+rate: sensor.electricity_import_rate
+door: binary_sensor.patio_door
+timer: timer.air_con_door

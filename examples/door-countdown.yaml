@@ -1,0 +1,106 @@
+# Door open while the air con runs: 15 seconds' grace, a 5 minute countdown, then off with a message.
+# The card shows the countdown; Home Assistant does the work, so it runs with every dashboard closed.
+
+# ---------- 1. Add to your timers (timer:) ----------
+
+###################
+#  Air con door   #
+###################
+# Runs while the patio door is open and the air con is on
+air_con_door:
+  name: Air con door countdown
+  icon: mdi:door-open
+  duration: '00:05:00'
+  restore: true
+
+
+# ---------- 2. Add to your automations ----------
+
+#############################################
+# Air con door countdown - start            #
+#############################################
+- id: air_con_door_countdown_start
+  alias: "Air con door countdown start"
+  initial_state: true
+  triggers:
+    # Door left open while the air con is on
+    - trigger: state
+      entity_id: binary_sensor.patio_door
+      to: "on"
+      for: "00:00:15"
+    # Air con switched on while the door is already open
+    - trigger: state
+      entity_id: climate.living_room_air_con
+      from: "off"
+      for: "00:00:15"
+  conditions:
+    - condition: state
+      entity_id: binary_sensor.patio_door
+      state: "on"
+    - condition: not
+      conditions:
+        - condition: state
+          entity_id: climate.living_room_air_con
+          state:
+            - "off"
+            - "unavailable"
+            - "unknown"
+  actions:
+    - action: timer.start
+      target:
+        entity_id: timer.air_con_door
+
+
+#############################################
+# Air con door countdown - cancel           #
+#############################################
+- id: air_con_door_countdown_cancel
+  alias: "Air con door countdown cancel"
+  initial_state: true
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.patio_door
+      to: "off"
+    - trigger: state
+      entity_id: climate.living_room_air_con
+      to: "off"
+  actions:
+    - action: timer.cancel
+      target:
+        entity_id: timer.air_con_door
+
+
+#############################################
+# Air con door countdown - turn off         #
+#############################################
+- id: air_con_door_countdown_finished
+  alias: "Air con off after door left open"
+  initial_state: true
+  triggers:
+    - trigger: event
+      event_type: timer.finished
+      event_data:
+        entity_id: timer.air_con_door
+  conditions:
+    - condition: state
+      entity_id: binary_sensor.patio_door
+      state: "on"
+  actions:
+    - action: climate.set_hvac_mode
+      target:
+        entity_id: climate.living_room_air_con
+      data:
+        hvac_mode: "off"
+    - wait_template: "{{ is_state('climate.living_room_air_con', 'off') }}"
+      timeout: "00:01:00"
+      continue_on_timeout: true
+    - action: notify.send_message
+      target:
+        entity_id: notify.family
+      data:
+        message: >-
+          {% if is_state('climate.living_room_air_con', 'off') %}
+            Air con turned off because the patio door was open for more than 5 minutes.
+          {% else %}
+            ⚠️ The patio door has been open for more than 5 minutes, but the air con didn't turn off.
+          {% endif %}

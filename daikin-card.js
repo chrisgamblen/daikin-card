@@ -2,7 +2,7 @@
  * Daikin Card: a Home Assistant card for one air conditioner.
  * One slim row while it's off (energy today, history, power); it opens out when the unit runs.
  */
-const AC_VERSION = "0.2.0";
+const AC_VERSION = "0.3.0";
 const AC_GRACE = 20000; // a door open for less than this isn't mentioned
 const acIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const AC_IC = {
@@ -48,7 +48,7 @@ svg{display:block}.i,.btn svg{width:15px;height:15px;flex:none}
 .q{width:34px;height:34px;border:0;background:none;display:grid;place-items:center;color:var(--m);flex:none;border-radius:10px;position:relative}
 .q svg{width:20px;height:20px}.q.on{color:var(--p)}
 .btn{display:flex;align-items:center;justify-content:center;gap:5px;position:relative;box-sizing:border-box;height:34px;flex:1 1 0;min-width:0;border-radius:10px;border:1px solid var(--l);background:color-mix(in srgb,var(--primary-text-color) 5%,transparent);font-size:var(--s);font-weight:500;white-space:nowrap}
-.btn.sq{flex:0 0 40px}.btn.on{border-color:color-mix(in srgb,var(--p) 55%,transparent);background:color-mix(in srgb,var(--p) 12%,transparent)}
+.sw{flex:1 1 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.sw .btn{flex:1 1 auto}.sw .row+.row .btn{flex-basis:0}.fan{flex:0 0 88px}.fan.tall{height:74px;flex-direction:row;flex-wrap:wrap;align-content:center;row-gap:8px}.fan.tall .lv{flex-basis:100%;justify-content:center;margin:0}.btn.on{border-color:color-mix(in srgb,var(--p) 55%,transparent);background:color-mix(in srgb,var(--p) 12%,transparent)}
 .btn::after,.q::after{content:"";position:absolute;inset:-5px -3px}
 .btn::before,.q::before{content:"";position:absolute;inset:-1px;box-sizing:border-box;border-radius:inherit;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent);opacity:0;pointer-events:none;transition:opacity .4s;--c:var(--p)}
 .lit::before,.no::before{opacity:1!important;transition-duration:.08s!important}.no::before{--c:var(--error-color,#db4437)!important}
@@ -61,14 +61,14 @@ svg{display:block}.i,.btn svg{width:15px;height:15px;flex:none}
 .line{left:0;right:0;top:54px;height:3px;border-radius:2px;background:var(--track)}.gap{top:54px;height:3px;background:var(--air)}
 .rm{top:47px;width:2px;height:17px;margin-left:-1px;border-radius:1px;background:var(--primary-text-color)}
 .dot{top:33px;width:44px;height:44px;margin-left:-22px;border:0;background:none;display:grid;place-items:center;touch-action:pan-y;cursor:grab;border-radius:50%}
-.dot i{width:16px;height:16px;border-radius:50%;background:var(--air);box-shadow:0 0 0 5px color-mix(in srgb,var(--air) 22%,transparent)}
+.dot i{width:12px;height:12px;border-radius:50%;background:var(--air);box-shadow:0 0 0 4px color-mix(in srgb,var(--air) 22%,transparent)}
 .tk{top:72px;transform:translateX(-50%);font-size:11px;color:var(--m)}
 .lv{display:flex;align-items:flex-end;gap:2px;margin-left:3px}.lv i{width:6px;border-radius:2px;background:var(--track)}.lv i.on{background:var(--p)}
 .ch{width:100%;margin-top:12px}.ch text{font-size:11px;fill:var(--m)}.ch .v{fill:var(--primary-text-color)}
 .plot{position:relative;touch-action:pan-y}.plot .hr,.plot .dy{transition:opacity .15s}.plot.hov .hr:not(.at),.plot.hov .dy:not(.at){opacity:.3}.plot.hov .dy.at{opacity:1}
 .tip{position:absolute;top:14px;padding:6px 10px;border-radius:10px;border:1px solid var(--l);background:var(--ha-card-background,var(--card-background-color,#1c1c1c));box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:var(--s);line-height:18px;color:var(--m);white-space:nowrap;pointer-events:none}.tip b{display:block;font-size:14px;font-weight:500;color:var(--primary-text-color)}
 .lg{display:flex;gap:14px;font-size:var(--s);color:var(--m);margin-top:8px}.lg :last-child{margin-left:auto}.lg i{display:inline-block;margin-right:5px}
-@container (max-width:340px){.lv{display:none}.btn.sq{flex-basis:36px}.modes{gap:4px}.modes .btn{gap:3px}}
+@container (max-width:340px){.lv{display:none}.sw .row:first-child .btn:nth-child(-n+2) span{display:none}.fan{flex-basis:76px}.fan.tall .lv{display:flex}.modes{gap:4px}.modes .btn{gap:3px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
@@ -237,7 +237,7 @@ class DaikinCard extends HTMLElement {
   }
 
   _list(box, key, items) {
-    if (box._k !== key) { box._k = key; box.replaceChildren(...items.map((it) => { const b = acEl("button", `btn${it.sq ? " sq" : ""}`, acIcon(it.d) + (it.sq ? "" : `<span></span>`)); b.setAttribute("aria-label", it.label); if (!it.sq) b.lastChild.textContent = it.label; b.addEventListener("click", () => it.pick(b)); return b; })); }
+    if (box._k !== key) { box._k = key; box.replaceChildren(...items.map((it) => { const b = acEl("button", "btn", acIcon(it.d) + "<span></span>"); b.setAttribute("aria-label", it.label); b.lastChild.textContent = it.label; b.addEventListener("click", () => it.pick(b)); return b; })); }
     items.forEach((it, i) => { const b = box.children[i]; b.classList.toggle("on", it.on); b.setAttribute("aria-pressed", it.on); });
   }
   _pick(btn, k, v, service, data) { this._want(k, v); this._call(btn, service, data).then((ok) => { if (!ok) this._drop(k); }); }
@@ -264,13 +264,13 @@ class DaikinCard extends HTMLElement {
       if (m != null) this._pick(b, "swing", m, "set_swing_mode", { swing_mode: m });
     };
     const cur = parse(S), items = [];
-    for (const [ch, label] of [["h", "Side to side"], ["v", "Up and down"], ["c", "Comfort airflow"]]) if (sw.some((m) => parse(m)[ch])) items.push({ sq: 1, d: AC_IC[ch], label, on: cur[ch], pick: (b) => go(b, ch) });
+    for (const [ch, label] of [["h", "Left-right"], ["v", "Up-down"], ["c", "Comfort"]]) if (sw.some((m) => parse(m)[ch])) items.push({ r: 0, d: AC_IC[ch], label, on: cur[ch], pick: (b) => go(b, ch) });
     const plain = pr.includes("home") ? "home" : "none";
-    for (const [m, label] of [["eco", "Eco"], ["boost", "Powerful"]]) if (pr.includes(m)) items.push({ sq: 1, d: AC_IC[m], label, on: P === m, pick: (b) => { const v = this._val("preset", this._s("ac").attributes.preset_mode) === m ? plain : m; this._pick(b, "preset", v, "set_preset_mode", { preset_mode: v }); } });
+    for (const [m, label] of [["eco", "Eco"], ["boost", "Powerful"]]) if (pr.includes(m)) items.push({ r: 1, d: AC_IC[m], label, on: P === m, pick: (b) => { const v = this._val("preset", this._s("ac").attributes.preset_mode) === m ? plain : m; this._pick(b, "preset", v, "set_preset_mode", { preset_mode: v }); } });
     if (E.opts._key !== key) {
       E.opts._key = key; E.opts.replaceChildren();
       if (fans.length) {
-        const b = this._fan = acEl("button", "btn", `${acIcon(AC_IC.fan_only)}<span></span><span class="lv" aria-hidden="true">${[6, 10, 14, 18, 22].map((h) => `<i style="height:${h}px"></i>`).join("")}</span>`);
+        const b = this._fan = acEl("button", "btn fan", `${acIcon(AC_IC.fan_only)}<span></span><span class="lv" aria-hidden="true">${[6, 10, 14, 18, 22].map((h) => `<i style="height:${h}px"></i>`).join("")}</span>`);
         b.addEventListener("click", () => {
           const now = this._val("fan", this._s("ac").attributes.fan_mode), all = this._s("ac").attributes.fan_modes, n = all[(all.indexOf(now) + 1) % all.length];
           clearTimeout(this._fanT); // tapped through: only the last one is sent
@@ -279,14 +279,14 @@ class DaikinCard extends HTMLElement {
         });
         E.opts.append(b);
       } else this._fan = null;
-      const box = this._sw = acEl("div", "row"); if (!fans.length) box.style.flex = "1"; E.opts.append(box); E.opts.hidden = !fans.length && !items.length;
+      const box = this._sw = acEl("div", "sw"); box.append(acEl("div", "row"), acEl("div", "row")); E.opts.append(box); const two = [0, 1].filter((n) => { const has = items.some((i) => i.r === n); box.children[n].hidden = !has; return has; }).length; this._fan?.classList.toggle("tall", two > 1); E.opts.hidden = !fans.length && !items.length;
     }
     if (this._fan) {
       const f = this._val("fan", a.fan_mode), l = AC_LADDER.filter((x) => fans.includes(x)), n = l.includes(f) ? Math.round((l.indexOf(f) + 1) / l.length * 5) : f === "auto" ? 0 : 1;
       acText(this._fan.children[1], this._fanName(f, fans)); this._fan.setAttribute("aria-label", `Fan: ${this._fanName(f, fans)}. Tap for the next speed`);
       [...this._fan.lastChild.children].forEach((x, i) => x.classList.toggle("on", i < n));
     }
-    this._list(this._sw, key, items);
+    [0, 1].forEach((n) => this._list(this._sw.children[n], key, items.filter((i) => i.r === n)));
   }
 
   // Home Assistant runs the countdown (a timer); the card only shows it and can cancel it

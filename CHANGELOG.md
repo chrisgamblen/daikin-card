@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.0
+
+- The airflow, Eco and Powerful buttons now have labels, in two rows. The fan button sits beside them, two rows tall, and no longer stretches on wide screens.
+- Smaller dot on the temperature scale. The area you can grab is the same size.
+
 ## v0.2.0
 
 - Move the mouse over the history chart to see the time, temperature and energy at that moment, on a line under the cursor. On a phone, touch or slide along the chart.

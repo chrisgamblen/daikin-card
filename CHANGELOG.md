@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.0
+
+- Move the mouse over the history chart to see the time, temperature and energy at that moment, on a line under the cursor. On a phone, touch or slide along the chart.
+- In the 14 day view, it shows the date and that day's energy.
+
 ## v0.1.0
 
 First release.

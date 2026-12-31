@@ -2,7 +2,7 @@
  * Daikin Card: a Home Assistant card for one air conditioner.
  * One slim row while it's off (energy today, history, power); it opens out when the unit runs.
  */
-const AC_VERSION = "0.1.0";
+const AC_VERSION = "0.2.0";
 const AC_GRACE = 20000; // a door open for less than this isn't mentioned
 const acIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const AC_IC = {
@@ -65,6 +65,8 @@ svg{display:block}.i,.btn svg{width:15px;height:15px;flex:none}
 .tk{top:72px;transform:translateX(-50%);font-size:11px;color:var(--m)}
 .lv{display:flex;align-items:flex-end;gap:2px;margin-left:3px}.lv i{width:6px;border-radius:2px;background:var(--track)}.lv i.on{background:var(--p)}
 .ch{width:100%;margin-top:12px}.ch text{font-size:11px;fill:var(--m)}.ch .v{fill:var(--primary-text-color)}
+.plot{position:relative;touch-action:pan-y}.plot .hr,.plot .dy{transition:opacity .15s}.plot.hov .hr:not(.at),.plot.hov .dy:not(.at){opacity:.3}.plot.hov .dy.at{opacity:1}
+.tip{position:absolute;top:14px;padding:6px 10px;border-radius:10px;border:1px solid var(--l);background:var(--ha-card-background,var(--card-background-color,#1c1c1c));box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:var(--s);line-height:18px;color:var(--m);white-space:nowrap;pointer-events:none}.tip b{display:block;font-size:14px;font-weight:500;color:var(--primary-text-color)}
 .lg{display:flex;gap:14px;font-size:var(--s);color:var(--m);margin-top:8px}.lg :last-child{margin-left:auto}.lg i{display:inline-block;margin-right:5px}
 @container (max-width:340px){.lv{display:none}.btn.sq{flex-basis:36px}.modes{gap:4px}.modes .btn{gap:3px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -141,6 +143,9 @@ class DaikinCard extends HTMLElement {
       else if (f & 256) this._call(E.pw, "turn_on", {}); // back to the mode it was last in
       else this._call(E.pw, "set_hvac_mode", { hvac_mode: (st.attributes.hvac_modes || []).find((m) => m !== "off") });
     });
+    const hov = (e) => { const r = E.body.querySelector(".plot svg")?.getBoundingClientRect(); if (!r?.width) return; clearTimeout(this._hovT); const x = (e.clientX - r.left) / r.width * 364, y = e.clientY - r.top; this._hover(y >= 0 && y <= r.height && x >= 0 && x <= 364 ? x : null); };
+    E.body.addEventListener("pointerdown", hov); E.body.addEventListener("pointermove", hov);
+    for (const n of ["pointerleave", "pointercancel"]) E.body.addEventListener(n, (e) => { clearTimeout(this._hovT); this._hovT = setTimeout(() => this._hover(null), e.pointerType === "mouse" ? 0 : 2000); }); // a finger's reading stays for a moment
     E.keep.addEventListener("click", () => {
       this._kept = this._s("timer")?.attributes.finishes_at || true;
       this._svc(E.keep, "timer", "cancel", { entity_id: this._ids.timer }).then((ok) => { if (!ok) this._kept = false; });
@@ -327,7 +332,35 @@ class DaikinCard extends HTMLElement {
     finally { clearTimeout(slow); }
   }
 
-  _draw() { this._e.body.innerHTML = this._tab === "fort" ? this._fort() : this._day(); }
+  _draw() { this._e.body.innerHTML = this._tab === "fort" ? this._fort() : this._day(); if (this._hov != null) this._hover(this._hov); }
+
+  // the line under the mouse (or a finger), with what the chart says at that moment; x is in the chart's own units, null hides it
+  _hover(x) {
+    const box = this._e.body.querySelector(".plot"), P = this._plot; this._hov = x; if (!box || !P) return;
+    box.querySelectorAll(".hv,.tip").forEach((n) => n.remove()); box.querySelectorAll(".at").forEach((n) => n.classList.remove("at"));
+    box.classList.toggle("hov", x != null); if (x == null) return;
+    const rows = [], u = this._s("energy")?.attributes.unit_of_measurement || "kWh"; let g = "", at;
+    if (P.days) {
+      const i = Math.max(0, Math.min(13, Math.floor(x / 26))), [d, v] = P.days[i]; at = i * 26 + 13;
+      box.querySelectorAll(".dy")[i]?.classList.add("at");
+      rows.push(d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }), `${v.toFixed(1)} ${u}`);
+    } else {
+      at = Math.max(P.L, Math.min(P.R, x)); const t = P.t0 + (at - P.L) / (P.R - P.L) * (P.now - P.t0), j = P.pts.findIndex((p) => p[0] >= t);
+      rows.push(acTime(t)); g = `<line x1="${at}" x2="${at}" y1="8" y2="132" stroke="var(--primary-text-color)" stroke-opacity=".6"/>`;
+      if (j >= 0 && (j || P.pts[0][0] <= t)) {
+        const b = P.pts[j], a = P.pts[j - 1] || b, v = b[0] > a[0] ? a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]) : b[1];
+        rows.push(`${v.toFixed(1)}°`); g += `<circle cx="${at}" cy="${P.Y(v)}" r="4" fill="var(--hot)" stroke="var(--ha-card-background,var(--card-background-color,#1c1c1c))" stroke-width="2"/>`;
+      }
+      if (this._ids.energy) {
+        const h = new Date(t); h.setMinutes(0, 0, 0); const k = P.hrs.findIndex((e) => e[0] === +h);
+        if (k >= 0) box.querySelector(`.hr[data-t="${+h}"]`)?.classList.add("at");
+        rows.push(`${(k >= 0 ? P.hrs[k][1] : 0).toFixed(2)} ${u}, ${acTime(+h)} to ${+h + 36e5 > P.now ? "now" : acTime(+h + 36e5)}`);
+      }
+      const n = document.createElementNS("http://www.w3.org/2000/svg", "g"); n.setAttribute("class", "hv"); n.innerHTML = g; box.firstChild.append(n);
+    }
+    const tip = acEl("div", "tip"); rows.forEach((r, i) => { const n = document.createElement(i ? "div" : "b"); n.textContent = r; tip.append(n); });
+    tip.style[at < 182 ? "left" : "right"] = `calc(${(at < 182 ? at : 364 - at) / 3.64}% + 10px)`; box.append(tip);
+  }
   _day() {
     const D = this._data, now = Date.now(), t0 = D.day, L = 26, R = 358, X = (t) => L + (R - L) * Math.max(0, Math.min(1, (t - t0) / (now - t0))), at = (s) => Math.max(t0, (s.lu ?? s.lc) * 1000);
     let pts = (D.rm ? D.rm.map((s) => [at(s), acNum(s.s)]) : D.ac.map((s) => [at(s), acNum(s.a?.current_temperature)])).filter((p) => p[1] != null);
@@ -348,13 +381,14 @@ class DaikinCard extends HTMLElement {
     const hrs = D.hours.map((x) => [+new Date(x.start), Math.max(0, x.change || 0)]), tot = this._n("energy"), hr = new Date(); hr.setMinutes(0, 0, 0);
     if (tot != null) { const done = hrs.filter((x) => x[0] < +hr).reduce((a, x) => a + x[1], 0), rest = tot - done; const keep = hrs.filter((x) => x[0] < +hr); if (rest > 0.04) keep.push([+hr, rest]); hrs.splice(0, hrs.length, ...keep); }
     const top = Math.max(0.5, ...hrs.map((x) => x[1]));
-    for (const [t, v] of hrs) if (v > 0) { const x = X(t), w = Math.max(1.5, X(t + 36e5) - x - 2), hh = Math.max(1.5, v / top * 27); s += `<rect class="hr" x="${x + 1}" y="${132 - hh}" width="${w}" height="${hh}" rx="1.5" fill="var(--p)"/>`; }
+    for (const [t, v] of hrs) if (v > 0) { const x = X(t), w = Math.max(1.5, X(t + 36e5) - x - 2), hh = Math.max(1.5, v / top * 27); s += `<rect class="hr" data-t="${t}" x="${x + 1}" y="${132 - hh}" width="${w}" height="${hh}" rx="1.5" fill="var(--p)"/>`; }
     s += `<line x1="${L}" x2="${R}" y1="132.5" y2="132.5" stroke="var(--l)"/><text x="${L}" y="148">00:00</text><text x="${R}" y="148" text-anchor="end">now</text>`;
     const gap = now - t0 > 12 * 36e5 ? 6 : now - t0 > 5 * 36e5 ? 3 : 1;
     for (let i = gap; i < 24; i += gap) { const d = new Date(t0); d.setHours(i); if (X(+d) > 72 && X(+d) < 315) s += `<text x="${X(+d)}" y="148" text-anchor="middle">${String(i).padStart(2, "0")}:00</text>`; }
     const ms = runs.reduce((a, r) => a + r.b - r.a, 0), live = this._on && runs.length;
     const ran = !runs.length ? "Not on today" : runs.length === 1 ? (live ? `On since ${acTime(runs[0].a)}` : `On ${acTime(runs[0].a)} to ${acTime(runs[0].b)}`) : `On for ${acDur(ms)}`;
-    return `<svg class="ch" viewBox="0 0 364 152" role="img" aria-label="Temperature and energy today">${s}</svg><div class="lg"><span><i style="width:12px;height:2px;background:var(--hot);vertical-align:middle"></i>${D.rm ? "Room" : "At the unit"}</span>${this._ids.energy ? `<span><i style="width:8px;height:8px;border-radius:2px;background:var(--p)"></i>Energy</span>` : ""}<span>${ran}</span></div>`;
+    this._plot = { t0, now, L, R, Y, pts, hrs };
+    return `<div class="plot"><svg class="ch" viewBox="0 0 364 152" role="img" aria-label="Temperature and energy today">${s}</svg></div><div class="lg"><span><i style="width:12px;height:2px;background:var(--hot);vertical-align:middle"></i>${D.rm ? "Room" : "At the unit"}</span>${this._ids.energy ? `<span><i style="width:8px;height:8px;border-radius:2px;background:var(--p)"></i>Energy</span>` : ""}<span>${ran}</span></div>`;
   }
   _fort() {
     const by = new Map(this._data.days.map((x) => [new Date(x.start).toDateString(), Math.max(0, x.change || 0)])), days = [];
@@ -362,12 +396,13 @@ class DaikinCard extends HTMLElement {
     const top = Math.max(0.5, ...days.map((x) => x[1])), W = 26, best = days.reduce((a, x) => (x[1] > a[1] ? x : a)), u = this._s("energy")?.attributes.unit_of_measurement || "kWh"; let s = "";
     days.forEach(([d, v], i) => {
       const h = Math.max(1.5, v / top * 100), x = i * W;
-      s += `<rect x="${x + 4}" y="${126 - h}" width="${W - 8}" height="${h}" rx="3" fill="var(--p)" opacity="${i === 13 ? 1 : v ? 0.5 : 0.2}"/>`;
+      s += `<rect class="dy" x="${x + 4}" y="${126 - h}" width="${W - 8}" height="${h}" rx="3" fill="var(--p)" opacity="${i === 13 ? 1 : v ? 0.5 : 0.2}"/>`;
       if (v > top * 0.15) s += `<text class="v" x="${x + W / 2}" y="${120 - h}" text-anchor="middle">${v < 10 ? v.toFixed(1) : Math.round(v)}</text>`;
       s += `<text x="${x + W / 2}" y="148" text-anchor="middle">${d.toLocaleDateString([], { weekday: "narrow" })}</text>`;
     });
     const f = (v) => `${v.toFixed(1)} ${u}`;
-    return `<svg class="ch" viewBox="0 0 364 152" role="img" aria-label="Energy each day, last 14 days">${s}</svg><div class="lg"><span>${f(days.reduce((a, x) => a + x[1], 0))} in 14 days</span><span>${best[1] ? `Most: ${best[0].toLocaleDateString([], { weekday: "short" })} ${best[0].getDate()}, ${f(best[1])}` : ""}</span></div>`;
+    this._plot = { days };
+    return `<div class="plot"><svg class="ch" viewBox="0 0 364 152" role="img" aria-label="Energy each day, last 14 days">${s}</svg></div><div class="lg"><span>${f(days.reduce((a, x) => a + x[1], 0))} in 14 days</span><span>${best[1] ? `Most: ${best[0].toLocaleDateString([], { weekday: "short" })} ${best[0].getDate()}, ${f(best[1])}` : ""}</span></div>`;
   }
 }
 

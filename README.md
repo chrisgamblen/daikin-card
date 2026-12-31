@@ -41,6 +41,7 @@ The card can show a countdown when a door is left open, with a **Keep on** butto
 
 - The target changes only when you drag the dot, so a tap or a scroll can't move it by accident.
 - Tap the fan button to step through the speeds. Only the one you stop on is sent.
+- Hover over the history chart, or slide a finger along it, for the time, temperature and energy at that point. Energy is per hour.
 - Tap the energy figure for the last 14 days, or anywhere else on the top row for today.
 
 ## Tests

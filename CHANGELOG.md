@@ -3,6 +3,7 @@
 ## v0.5.0
 
 - On Auto, the fan bars show how fast the fan is really running, if the unit reports it. If it doesn't, all five are lit softly, so the fan no longer looks off.
+- The line that shows when the air con ran is thinner than the temperature line in the history chart.
 
 ## v0.4.0
 

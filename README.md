@@ -29,7 +29,7 @@ entity: climate.living_room_air_con
 | `max_power` | The power, in W, that fills the "working" bar. Default: `2000`. |
 | `max_temp` | The top of the temperature scale. Default: `28`, or the unit's own limit if that's lower. If the target is already higher, the scale stretches to the unit's limit. |
 | `fan` | The fan's real speed, shown by the bars while the fan is on Auto. Found by itself if it's on the same device. |
-| `max_fan` | The fan speed that lights all five bars. Default: `20` for a sensor in Hz. Needed for other units, such as rpm. |
+| `max_fan` | The fan speed that lights all five bars. Default: `24` for a sensor in Hz. Needed for other units, such as rpm. |
 | `rate` | The price of electricity per kWh, in pence or pounds. Adds the cost per hour. |
 | `door` | A door or window sensor. The card warns when it's open while the unit runs. |
 | `timer` | The timer behind the door countdown, below. |

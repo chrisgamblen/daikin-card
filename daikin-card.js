@@ -291,7 +291,7 @@ class DaikinCard extends HTMLElement {
       const f = this._val("fan", a.fan_mode), l = AC_LADDER.filter((x) => fans.includes(x)), n = l.includes(f) ? Math.round((l.indexOf(f) + 1) / l.length * 5) : f === "auto" ? 0 : 1;
       acText(this._fan.children[1], this._fanName(f, fans)); this._fan.setAttribute("aria-label", `Fan: ${this._fanName(f, fans)}. Tap for the next speed`);
       // on auto, the bars show the speed it's really running at; if that isn't known, all five are lit softly
-      const top = acNum(this._cfg.max_fan) ?? (/^hz$/i.test(this._s("fan")?.attributes.unit_of_measurement || "") ? 20 : null), hz = f === "auto" && top ? this._n("fan") : null;
+      const top = acNum(this._cfg.max_fan) ?? (/^hz$/i.test(this._s("fan")?.attributes.unit_of_measurement || "") ? 24 : null), hz = f === "auto" && top ? this._n("fan") : null;
       const lit = hz == null ? n : hz <= 0 ? 0 : Math.max(1, Math.min(5, Math.round(hz / top * 5)));
       this._fan.lastChild.classList.toggle("soft", f === "auto" && hz == null);
       [...this._fan.lastChild.children].forEach((x, i) => x.classList.toggle("on", i < lit));
@@ -383,9 +383,9 @@ class DaikinCard extends HTMLElement {
     const st = mx - mn > 8 ? 4 : 2; for (let v = Math.ceil(mn / st) * st; v <= mx; v += st) s += `<line x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--l)"/><text x="20" y="${Y(v) + 4}" text-anchor="end">${v}°</text>`;
     // when it ran, coloured by what it was doing
     const runs = []; D.ac.forEach((p, i) => { const e = D.ac[i + 1] ? at(D.ac[i + 1]) : now, m = /^(off|unavailable|unknown)$/.test(p.s) ? null : p.s, l = runs[runs.length - 1]; if (!m) return; if (l && l.m === m && l.b >= at(p) - 1000) l.b = e; else runs.push({ m, a: at(p), b: e }); });
-    s += `<line x1="${L}" x2="${R}" y1="93" y2="93" stroke="var(--l)" stroke-width="2"/>`;
+    s += `<line x1="${L}" x2="${R}" y1="93" y2="93" stroke="var(--l)"/>`;
     const col = (m) => (/cool$|dry/.test(m) && m !== "heat_cool" ? "var(--cold)" : m === "fan_only" ? "var(--success-color,#4caf50)" : "var(--hot)");
-    for (const r of runs) { const x = X(r.a), w = Math.max(1.5, X(r.b) - x); s += `<rect x="${x}" y="8" width="${w}" height="84" fill="${col(r.m)}" opacity=".1"/><rect class="run" x="${x}" y="91" width="${w}" height="4" rx="1" fill="${col(r.m)}"/>`; }
+    for (const r of runs) { const x = X(r.a), w = Math.max(1.5, X(r.b) - x); s += `<rect x="${x}" y="8" width="${w}" height="84" fill="${col(r.m)}" opacity=".1"/><rect class="run" x="${x}" y="92.25" width="${w}" height="1.5" rx=".75" fill="${col(r.m)}"/>`; }
     if (pts.length > 1) s += `<polyline points="${pts.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--hot)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
     // energy by the hour; statistics lag, so the rest of today's total goes to the hour in progress
     const hrs = D.hours.map((x) => [+new Date(x.start), Math.max(0, x.change || 0)]), tot = this._n("energy"), hr = new Date(); hr.setMinutes(0, 0, 0);
